@@ -29,14 +29,18 @@ Everything you can do in applyboard, in the order you're likely to need it.
 
 ## 1. First start
 
-The desktop app first offers an account. **Continue without an account** skips it, and you can come back to it at any time ([section 18](#18-an-account-the-same-cards-everywhere)).
+1. **Install the app** as described in [section 17](#17-the-desktop-app). You can also use it on the [public page](https://fedik-true.github.io/applyboard/) without installing anything, only without the job search.
+2. **Create an account, or skip it.** The desktop app offers one on its first start. With an account, your cards are on every computer where you sign in, and other users never see them. You need an invitation code from whoever runs the app ([section 18](#18-an-account-the-same-cards-everywhere)). **Continue without an account** skips it, and you can come back to it at any time.
+3. **Sign in to an AI**, if you want the app to look for jobs for you. You choose Claude, Gemini or Codex and sign in from a terminal with your own account there ([section 5](#5-finding-jobs)).
 
-The app opens with 17 made-up applications, so you can try everything without typing. A strip at the top gives you two choices:
+These are two separate sign-ins. The applyboard account keeps your cards; the AI account does the searching. Each works without the other.
+
+**The examples.** A new account starts with an empty board. Without an account, the app opens with 17 made-up applications, so you can try everything without typing. A strip at the top gives you two choices:
 
 - **Start my own board** removes the examples. Cards you've added yourself in the meantime stay, and so do examples you've rewritten: once you change what's written on one, it's yours.
 - **Keep the examples** only hides the strip.
 
-The examples can be brought back at any time from the menu: **⋯ → Show the example data**. While the strip is showing, their dates move along with the calendar, so they always look current.
+Without an account, the examples can be brought back at any time from the menu: **⋯ → Show the example data**. While the strip is showing, their dates move along with the calendar, so they always look current.
 
 ## 2. The screen at a glance
 
@@ -107,15 +111,23 @@ The app can search Slovak and Czech job sites for you and put what it finds into
 
 **What it needs.** The [desktop app](#17-the-desktop-app) (or the project started with `npm run dev`), and one of three AIs on the same computer, signed in with your own account:
 
-| AI | Program | What you sign in with | Model |
-| --- | --- | --- | --- |
-| **Claude** | [Claude Code](https://code.claude.com/docs) | a paid Claude plan | Claude Sonnet 5.5 |
-| **Gemini** | [Antigravity CLI](https://antigravity.google) (`agy`) | a Google account, a free one is enough | Gemini 4 Hydrogen |
-| **Codex** | [Codex CLI](https://developers.openai.com/codex) | a ChatGPT account, a free one is enough | GPT-6 Luna |
+| AI | Program | What you sign in with | Sign-in command | Model |
+| --- | --- | --- | --- | --- |
+| **Claude** | [Claude Code](https://code.claude.com/docs) | a paid Claude plan | `claude auth login` | Claude Sonnet 5.5 |
+| **Gemini** | [Antigravity CLI](https://antigravity.google) | a Google account, a free one is enough | `agy login` | Gemini 4 Hydrogen |
+| **Codex** | [Codex CLI](https://developers.openai.com/codex) | a ChatGPT account, a free one is enough | `codex login` | GPT-6 Luna |
 
 Free accounts have lower limits, and Google and OpenAI can change them at any time. When a limit runs out, the app says so and you can choose another AI.
 
-**Choosing an AI and signing in.** You choose the AI at the bottom of the **Find jobs** form. If nobody is signed in to it yet, a terminal opens with the sign-in right away, and from there a browser. You confirm the sign-in there, and the window in the app notices on its own. If the program isn't on the computer, the window shows the command that installs it. The app never sees your password or sign-in. You do this once on every computer, and every computer also remembers its own choice of AI. On the public page the buttons aren't shown, because a web page can neither read other sites nor start a program.
+**Choosing an AI and signing in.** You choose the AI at the bottom of the **Find jobs** form; until you do, it's Claude. The line under the choice says whether it's signed in on this computer. If it isn't, the form shows what to do:
+
+1. **Install the program**, if it's missing. Copy the command from the form and paste it into a terminal, on Windows into PowerShell.
+2. **Open the terminal** with the button of that name. It opens with the sign-in command from the table. When you switch to an AI that's installed but not signed in, the terminal opens by itself.
+3. **Confirm the sign-in in the browser** that opens from the terminal, with your own account. The form notices within a few seconds.
+
+If the AI isn't signed in when you create or sign in to an applyboard account, the same steps appear right after it in a window of their own, for example **Connect Claude**. **Later** closes it, and you can come back to it from the line under the **Find jobs** button.
+
+You sign in once on every computer, and every computer remembers its own choice of AI. The app never sees your password or sign-in. On the public page the buttons aren't shown, because a web page can neither read other sites nor start a program.
 
 **The first search.** Click **Find jobs** above the board.
 
@@ -326,7 +338,7 @@ chmod +x applyboard-linux-x86_64.AppImage
 **Good to know**
 
 - The desktop app has its own board, separate from the one in your browser. An account or a backup connects them.
-- Version 1.0.0 can't update yet. Install a newer one over it by hand, once.
+- If you have an older version that never shows the **Update** button, such as 1.0.0, install the [latest one](https://github.com/Fedik-True/applyboard/releases/latest) over it by hand, once.
 - Updates come from the project on GitHub. Whoever can push to it decides what gets installed on your computer.
 - On Linux the AppImage has to be in a folder you can write to, or it can't be replaced.
 - Links to ads open in your usual browser.
@@ -335,13 +347,13 @@ chmod +x applyboard-linux-x86_64.AppImage
 
 ## 18. An account: the same cards everywhere
 
-An account isn't required. With one, your cards and what you search for are the same on every computer where you sign in. Everybody has their own account and sees only their own cards.
+An account isn't required. With one, your cards and what you search for are the same on every computer where you sign in, and on the public page too. Everybody has their own account and sees only their own cards. Nothing is shared between accounts, not even when two people use the same computer.
 
 ![Creating an account](screenshots/account.png)
 
-**Creating one.** Click the person icon, then **Create account**. You need your e-mail address, a password of at least 10 characters, and an invitation code from whoever runs the app. A code works once, for 14 days. No confirmation e-mail comes; the account works right away.
+**Creating one.** Click the person icon, then **Create an account**. You need your e-mail address, a password of at least 10 characters, and an invitation code from whoever runs the app. A code works once, for 14 days. No confirmation e-mail comes; the account works right away.
 
-**Cards from before.** If there are cards of your own on this device, the app offers to add them to the account. **Keep separate** leaves them where they were, and you'll see them again after signing out. The examples are never added.
+**Cards from before.** If there are cards of your own on this device, the app offers to add them to the account. **Leave them apart** leaves them where they were, and you'll see them again after signing out. The examples are never added.
 
 **How it keeps in step**
 
@@ -354,13 +366,13 @@ Click the person icon to see whether everything is saved, or to use **Sync now**
 
 **Changing the password:** person icon → **Change password**.
 
-**Forgotten password.** The app sends no e-mails. Ask whoever runs it for a code made for your address, then choose **Forgotten password** in the sign-in window. Your cards stay.
+**Forgotten password.** The app sends no e-mails. Ask whoever runs it for a code made for your address, then choose **I forgot my password** in the sign-in window. Your cards stay.
 
 **Signing out** removes the account's cards from this device, so do it on a computer that isn't yours. They stay in the account. If some changes haven't been sent yet, the app says so first.
 
 **Deleting the account** deletes it and all its cards from the server and can't be undone. Export a backup first if you want to keep them.
 
-**If you run the app for others:** how to make invitation codes is in [supabase/README.md](../supabase/README.md).
+**If you run the app for others:** how to make invitation codes is in [accounts.md](accounts.md).
 
 ## 19. Where your data is
 
@@ -388,6 +400,7 @@ Without an account it also means:
 | **Something went wrong** | Click **Reload**. The board is saved after every change. |
 | A message under **Find jobs** | It says what's missing: the AI's program isn't installed or signed in, your account has reached its limit, or the place wasn't found. What you filled in stays saved, so **Refresh offers** tries again. |
 | **Find jobs** isn't there at all | You're on the public page. The search works only in the desktop app, or in the project started on your computer. |
+| The AI **isn't signed in with your … account** | Its program is signed in with an API key or a cloud project, which is billed per use. Click **Connect** next to the message and sign in with your own account. |
 | The account has reached its limit | Wait until it resets, or choose another AI in **Find jobs**. |
 | **Update** doesn't work | Check the connection and try again. If that doesn't help, download the new version by hand and install it over the old one; the cards stay. |
 | The terminal can't be opened | Open one yourself, paste the command from the window and press Enter. |
