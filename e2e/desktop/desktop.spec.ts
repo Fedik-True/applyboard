@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _electron, expect, test, type ElectronApplication, type Page } from "@playwright/test";
@@ -7,6 +8,8 @@ import { _electron, expect, test, type ElectronApplication, type Page } from "@p
 let data: string;
 let app: ElectronApplication;
 let page: Page;
+/** The app itself: on Windows app.process() is the command line that started it, and killing that changes nothing. */
+let pid: number;
 
 async function start() {
   const packaged = process.env.APPLYBOARD_APP;
@@ -16,6 +19,15 @@ async function start() {
   });
   page = await app.firstWindow();
   await page.locator(".topbar").waitFor();
+  pid = await app.evaluate(() => process.pid);
+}
+
+function running() {
+  try {
+    return process.kill(pid, 0);
+  } catch {
+    return false;
+  }
 }
 
 test.beforeEach(async () => {
@@ -24,7 +36,9 @@ test.beforeEach(async () => {
 });
 test.afterEach(async () => {
   await app.evaluate(({ app }) => app.exit()).catch(() => {});
-  rmSync(data, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+  // it ends only after Playwright has let go of it, so nothing here may block; and Windows deletes no open files
+  await expect.poll(running, { timeout: 20_000 }).toBe(false);
+  await rm(data, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
 });
 
 /** A copy built without the address of a server, like one from a fresh clone, has no accounts to offer. */
@@ -118,7 +132,7 @@ test("keeps the cards when the program is killed moments later", async () => {
   for (const company of ["First", "Second", "Third"]) await add(company);
   await page.waitForTimeout(2500);
   const closed = app.waitForEvent("close");
-  app.process().kill("SIGKILL");
+  process.kill(pid, "SIGKILL");
   await closed;
   await start();
   for (const company of ["First", "Second", "Third"]) await expect(page.getByText(company).first()).toBeVisible();
@@ -144,7 +158,7 @@ test("an open form doesn't hold up a computer that's shutting down", async () =>
   await page.keyboard.press("n");
   await page.getByRole("dialog").locator("input").first().fill("Half typed");
   const closed = app.waitForEvent("close", { timeout: 5000 });
-  app.process().kill("SIGTERM");
+  process.kill(pid, "SIGTERM");
   await closed;
 });
 
