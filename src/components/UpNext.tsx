@@ -1,28 +1,30 @@
 import { useState } from "react";
+import { useI18n } from "../i18n";
 import { FOLLOW_UP_AFTER, type UpNextItem } from "../logic/attention";
+import type { Application } from "../types";
 
 interface Props {
   items: UpNextItem[];
-  now: string;
   onOpen: (id: string) => void;
-  onFollowedUp: (id: string) => void;
-  onNoReply: (id: string) => void;
+  onFollowedUp: (app: Application) => void;
+  onNoReply: (app: Application) => void;
+  onDone: (app: Application) => void;
 }
 
 const SHOWN = 4;
 
-export function UpNext({ items, onOpen, onFollowedUp, onNoReply }: Props) {
+export function UpNext({ items, onOpen, onFollowedUp, onNoReply, onDone }: Props) {
+  const { t } = useI18n();
   const [all, setAll] = useState(false);
   const list = all ? items : items.slice(0, SHOWN);
 
   return (
     <section className="upnext" aria-labelledby="upnext-heading">
-      <h2 id="upnext-heading">Up next {items.length > 0 && <span className="count">{items.length}</span>}</h2>
+      <h2 id="upnext-heading">
+        {t.upNext.title} {items.length > 0 && <span className="count">{items.length}</span>}
+      </h2>
       {items.length === 0 ? (
-        <p className="calm">
-          Nothing due. A nudge shows up here when an application has had no reply for {FOLLOW_UP_AFTER} days, or a step you
-          planned is coming up.
-        </p>
+        <p className="calm">{t.upNext.calm(FOLLOW_UP_AFTER)}</p>
       ) : (
         <ul>
           {list.map(({ app, attention }) => (
@@ -35,23 +37,28 @@ export function UpNext({ items, onOpen, onFollowedUp, onNoReply }: Props) {
                   {attention.what ? ` · ${attention.what}` : ` · ${app.role}`}
                 </span>
               </button>
+              {(attention.kind === "overdue" || attention.kind === "today") && (
+                <button type="button" className="small" onClick={() => onDone(app)} title={t.upNext.doneHint}>
+                  {t.upNext.done}
+                </button>
+              )}
               {attention.kind === "follow-up" && (
                 <button
                   type="button"
                   className="small"
-                  onClick={() => onFollowedUp(app.id)}
-                  title={`Hides this for another ${FOLLOW_UP_AFTER} days`}
+                  onClick={() => onFollowedUp(app)}
+                  title={t.upNext.followedUpHint(FOLLOW_UP_AFTER)}
                 >
-                  I followed up
+                  {t.upNext.followedUp}
                 </button>
               )}
               {attention.kind === "stale" && (
                 <span className="stale-actions">
-                  <button type="button" className="small" onClick={() => onFollowedUp(app.id)}>
-                    I followed up
+                  <button type="button" className="small" onClick={() => onFollowedUp(app)}>
+                    {t.upNext.followedUp}
                   </button>
-                  <button type="button" className="small" onClick={() => onNoReply(app.id)}>
-                    Close as no reply
+                  <button type="button" className="small" onClick={() => onNoReply(app)}>
+                    {t.upNext.closeNoReply}
                   </button>
                 </span>
               )}
@@ -61,7 +68,7 @@ export function UpNext({ items, onOpen, onFollowedUp, onNoReply }: Props) {
       )}
       {items.length > SHOWN && (
         <button type="button" className="link more" onClick={() => setAll(!all)} aria-expanded={all}>
-          {all ? "Show fewer" : `Show all ${items.length}`}
+          {all ? t.upNext.showFewer : t.upNext.showAll(items.length)}
         </button>
       )}
     </section>

@@ -12,13 +12,19 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "format": "prettier --write .",
-    "lint": "prettier --check . && tsc --noEmit"
+    "lint": "prettier --check . && tsc --noEmit",
+    "test:accounts": "node tests/accounts.local.mjs && playwright test -c playwright.accounts.config.ts",
+    "desktop:build": "npm run build && vite build -c electron/vite.config.ts",
+    "desktop": "npm run desktop:build && electron .",
+    "test:desktop": "npm run desktop:build && playwright test -c playwright.desktop.config.ts",
+    "desktop:package": "npm run desktop:build && electron-builder --linux --win --publish never"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@fontsource-variable/archivo": "^5.3.1",
+    "@supabase/supabase-js": "^2.120.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -30,10 +36,16 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "electron-updater": "^6.8.12",
     "jsdom": "^31.2.0",
     "prettier": "^3.10.2",
     "typescript": "~5.9",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
-  }
+  },
+  "main": "dist-electron/main.js",
+  "author": "Fedik-true",
+  "desktopName": "applyboard.desktop"
 }

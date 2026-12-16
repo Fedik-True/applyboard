@@ -1,6 +1,19 @@
 node_modules/
 dist/
+dist-electron/
+release/
 test-results/
 playwright-report/
 *.local
 .vite/
+
+# Nothing personal belongs in this repository: no keys, no address of the database, nobody's applications.
+# tests/repository.test.ts checks it too.
+.env
+.env.*
+!.env.example
+applyboard-*.json
+applyboard-*.csv
+*.ics
+supabase/.temp/
+supabase/.branches/

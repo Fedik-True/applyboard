@@ -1,3 +1,4 @@
+import type { Messages } from "../i18n/en";
 import type { Day } from "../types";
 
 const DAY_MS = 86_400_000;
@@ -33,37 +34,56 @@ export function addDays(day: Day, n: number): Day {
 
 /** Monday of the week the day falls in. */
 export function weekStart(day: Day): Day {
-  const weekday = (new Date(utc(day)).getUTCDay() + 6) % 7; // Monday = 0
-  return addDays(day, -weekday);
+  return addDays(day, -weekdayOf(day));
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-/** "12 Dec", with the year only when it isn't this year. */
-export function formatDay(day: Day, now: Day): string {
-  const [y, m, d] = day.split("-").map(Number);
-  const base = `${d} ${MONTHS[m - 1]}`;
-  return y === Number(now.slice(0, 4)) ? base : `${base} ${y}`;
+/** Monday = 0. */
+export function weekdayOf(day: Day): number {
+  return (new Date(utc(day)).getUTCDay() + 6) % 7;
 }
 
-/** "today", "tomorrow", "Thu 18 Dec", "yesterday", "3 days ago". */
-export function relativeDay(day: Day, now: Day): string {
+/** "13.12.2026", in every language. */
+export function formatDay(day: Day): string {
+  const [y, m, d] = day.split("-");
+  return `${d}.${m}.${y}`;
+}
+
+/**
+ * Reads a date the way people type it: "24.12.2026", "1. 2. 2026", "24/12/2026", "24122026" or
+ * "24.12.26". The day always comes first. Also takes the stored form. Null when there's no such day.
+ */
+export function parseDay(input: string): Day | null {
+  const text = input.trim();
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  const dmy = /^(\d{1,2})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{4}|\d{2})$/.exec(text) ?? /^(\d{2})(\d{2})(\d{4})$/.exec(text);
+  const [y, m, d] = iso ? iso.slice(1) : dmy ? [dmy[3], dmy[2], dmy[1]] : [];
+  if (!y) return null;
+  const year = y.length === 2 ? `20${y}` : y;
+  // a year outside this range is a typo, like 0206 for 2026
+  if (Number(year) < 1970 || Number(year) > 2100) return null;
+  const day = `${year}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
+  return isDay(day) ? day : null;
+}
+
+/** "9:30", "9.30", "930" or "9" become "09:30" and "09:00". 24-hour only; null when it isn't a time. */
+export function parseTime(input: string): string | null {
+  const match = /^(\d{1,2})(?:[:.]?(\d{2}))?$/.exec(input.trim());
+  if (!match) return null;
+  const [hours, minutes] = [Number(match[1]), Number(match[2] ?? 0)];
+  if (hours > 23 || minutes > 59) return null;
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+}
+
+/** "14:05" on the user's clock. */
+export function clockTime(now: Date = new Date()): string {
+  return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+}
+
+/** "today", "tomorrow", "Thu 18.12.2026", "yesterday", "3 days ago". */
+export function relativeDay(day: Day, now: Day, t: Messages): string {
   const diff = daysBetween(now, day);
-  if (diff === 0) return "today";
-  if (diff === 1) return "tomorrow";
-  if (diff === -1) return "yesterday";
-  if (diff < 0) return `${-diff} days ago`;
-  if (diff < 7) {
-    const weekday = (new Date(utc(day)).getUTCDay() + 6) % 7;
-    return `${WEEKDAYS[weekday]} ${formatDay(day, now)}`;
-  }
-  return formatDay(day, now);
-}
-
-/** "9 days", "3 weeks": how long someone has been waiting. */
-export function duration(days: number): string {
-  if (days < 14) return days === 1 ? "1 day" : `${days} days`;
-  const weeks = Math.floor(days / 7);
-  return `${weeks} weeks`;
+  if (diff === 0) return t.date.today;
+  if (diff === 1) return t.date.tomorrow;
+  if (diff < 0) return t.date.ago(-diff);
+  return diff < 7 ? `${t.date.weekdays[weekdayOf(day)]} ${formatDay(day)}` : formatDay(day);
 }

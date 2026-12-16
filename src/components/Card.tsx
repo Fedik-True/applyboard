@@ -2,23 +2,20 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { memo } from "react";
 import { attentionFor } from "../logic/attention";
-import { daysBetween, duration } from "../logic/dates";
-import { CLOSED_LABEL, type Application } from "../types";
+import { daysBetween } from "../logic/dates";
+import { useI18n } from "../i18n";
+import type { Messages } from "../i18n/en";
+import type { Application } from "../types";
 
-function ago(days: number): string {
-  if (days <= 0) return "today";
-  if (days === 1) return "yesterday";
-  return `${duration(days)} ago`;
-}
-
-function footnote(app: Application, now: string): string {
-  if (app.stage === "closed") return app.closedReason ? CLOSED_LABEL[app.closedReason] : "Closed";
-  if (app.stage === "wishlist") return `Added ${ago(daysBetween(app.createdOn, now))}`;
-  return app.appliedOn ? `Applied ${ago(daysBetween(app.appliedOn, now))}` : "";
+function footnote(app: Application, now: string, t: Messages): string {
+  if (app.stage === "closed") return app.closedReason ? t.closedReason[app.closedReason] : t.card.closed;
+  if (app.stage === "wishlist") return t.card.added(daysBetween(app.createdOn, now));
+  return app.appliedOn ? t.card.applied(daysBetween(app.appliedOn, now)) : "";
 }
 
 export function CardBody({ app, now }: { app: Application; now: string }) {
-  const attention = attentionFor(app, now);
+  const { t } = useI18n();
+  const attention = attentionFor(app, now, t);
   return (
     <>
       <p className="company">{app.company}</p>
@@ -34,7 +31,7 @@ export function CardBody({ app, now }: { app: Application; now: string }) {
         </p>
       )}
       <p className="foot" data-reason={app.closedReason ?? undefined}>
-        {footnote(app, now)}
+        {footnote(app, now, t)}
       </p>
     </>
   );
@@ -47,6 +44,7 @@ interface Props {
 }
 
 export const Card = memo(function Card({ app, now, onOpen }: Props) {
+  const { t } = useI18n();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: app.id });
   const style = { transform: CSS.Translate.toString(transform), transition };
 
@@ -59,7 +57,9 @@ export const Card = memo(function Card({ app, now, onOpen }: Props) {
       data-dragging={isDragging ? "" : undefined}
       {...attributes}
       {...listeners}
-      aria-roledescription="application card"
+      // while searching a card can't be dragged, but it still opens, so it isn't disabled
+      aria-disabled={undefined}
+      aria-roledescription={t.card.role}
       aria-label={`${app.company}, ${app.role}`}
       onClick={() => onOpen(app.id)}
       onKeyDown={(e) => {

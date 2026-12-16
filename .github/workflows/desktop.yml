@@ -1,0 +1,109 @@
+name: Desktop
+
+# Builds the app and tries it out. A push to main that passes everything becomes a new release on GitHub,
+# and installed apps offer it within about ten minutes.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# one after another, so that an older commit can't be released after a newer one
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # goes up with every run; the app only updates to a higher one. Renaming this file would start it from 1 again
+  VERSION: 1.0.${{ github.run_number }}
+
+jobs:
+  ci:
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/ci.yml
+
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: --linux, unpacked: linux-unpacked/applyboard }
+          - { os: windows-latest, target: --win, unpacked: win-unpacked/applyboard.exe }
+          - { os: windows-11-arm, target: --win, unpacked: win-arm64-unpacked/applyboard.exe }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # the address isn't in the repository; a release without it would take the accounts away from everyone
+      - if: github.event_name == 'push'
+        env:
+          URL: ${{ secrets.VITE_SUPABASE_URL }}
+          KEY: ${{ secrets.VITE_SUPABASE_KEY }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then
+            echo "::error::Set the repository secrets VITE_SUPABASE_URL and VITE_SUPABASE_KEY (see supabase/README.md)"
+            exit 1
+          fi
+      - run: npm run desktop:build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_KEY: ${{ secrets.VITE_SUPABASE_KEY }}
+      - run: npx electron-builder ${{ matrix.target }} --publish never -c.extraMetadata.version=$VERSION
+      # Ubuntu keeps programs from making the sandbox that Chromium needs
+      - if: runner.os == 'Linux'
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          APPLYBOARD_APP=release/${{ matrix.unpacked }} xvfb-run -a npx playwright test -c playwright.desktop.config.ts
+      - if: runner.os == 'Windows'
+        env:
+          APPLYBOARD_APP: release/${{ matrix.unpacked }}
+        run: npx playwright test -c playwright.desktop.config.ts
+      # the one built on windows-latest holds both kinds of processor
+      - uses: actions/upload-artifact@v4
+        if: matrix.os != 'windows-11-arm'
+        with:
+          name: applyboard-${{ runner.os }}
+          if-no-files-found: error
+          path: |
+            release/applyboard-*
+            release/latest*.yml
+
+  release:
+    if: github.event_name == 'push'
+    needs: [ci, app]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: The files are complete and belong together
+        run: node .github/check-release.mjs files "$VERSION"
+      # a draft until every file is there: the app must never find half a release
+      - name: Release
+        run: |
+          latest=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
+          # an old run started again by hand must not become the latest version
+          if [ -n "$latest" ] && [ "$(printf '%s\n' "$latest" "v$VERSION" | sort -V | tail -n 1)" = "$latest" ]; then
+            echo "$latest is already out"
+            exit 0
+          fi
+          git log -1 --format=%B > notes.md
+          gh release view "v$VERSION" >/dev/null 2>&1 || gh release create "v$VERSION" --draft --target "$GITHUB_SHA" --title "applyboard $VERSION" --notes-file notes.md
+          gh release upload "v$VERSION" files/* --clobber
+          gh release edit "v$VERSION" --draft=false --latest
