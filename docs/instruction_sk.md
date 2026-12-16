@@ -29,14 +29,18 @@ Všetko, čo sa dá v applyboarde robiť, v poradí, v akom to budeš asi potreb
 
 ## 1. Prvé spustenie
 
-Desktopová aplikácia najprv ponúkne účet. **Pokračovať bez účtu** to preskočí a vrátiť sa k tomu môžeš kedykoľvek ([časť 18](#18-účet-rovnaké-karty-všade)).
+1. **Nainštaluj aplikáciu** podľa [časti 17](#17-desktopová-aplikácia). Bez inštalácie sa dá používať aj na [verejnej stránke](https://fedik-true.github.io/applyboard/), iba bez hľadania práce.
+2. **Vytvor si účet alebo ho preskoč.** Desktopová aplikácia ho ponúkne pri prvom spustení. S účtom máš svoje karty na každom počítači, kde sa prihlásiš, a ostatní používatelia ich nevidia. Treba naň pozývací kód od správcu aplikácie ([časť 18](#18-účet-rovnaké-karty-všade)). **Pokračovať bez účtu** to preskočí a vrátiť sa k tomu môžeš kedykoľvek.
+3. **Prihlás sa do AI**, ak má aplikácia hľadať prácu za teba. Vyberieš si Claude, Gemini alebo Codex a cez terminál sa prihlásiš vlastným účtom u daného poskytovateľa ([časť 5](#5-hľadanie-práce)).
 
-Aplikácia sa otvorí so 17 vymyslenými prihláškami, aby sa dalo všetko vyskúšať bez písania. Pás navrchu ponúka dve možnosti:
+Sú to dve rôzne prihlásenia. Účet v applyboarde uchováva tvoje karty, účet AI slúži na hľadanie. Jedno funguje aj bez druhého.
+
+**Ukážky.** Nový účet začína s prázdnou nástenkou. Bez účtu sa aplikácia otvorí so 17 vymyslenými prihláškami, aby sa dalo všetko vyskúšať bez písania. Pás navrchu ponúka dve možnosti:
 
 - **Začať vlastnú nástenku** odstráni ukážky. Karty, ktoré si medzitým pridáš, zostanú. Zostanú aj ukážky, ktoré prepíšeš: keď na ukážke zmeníš text, je tvoja.
 - **Nechať ukážky** iba skryje tento pás.
 
-Ukážky sa dajú kedykoľvek vrátiť cez menu: **⋯ → Zobraziť ukážkové dáta**. Kým je pás zobrazený, ich dátumy sa posúvajú spolu s kalendárom, takže vždy vyzerajú aktuálne.
+Bez účtu sa ukážky dajú kedykoľvek vrátiť cez menu: **⋯ → Zobraziť ukážkové dáta**. Kým je pás zobrazený, ich dátumy sa posúvajú spolu s kalendárom, takže vždy vyzerajú aktuálne.
 
 ## 2. Čo je na obrazovke
 
@@ -107,15 +111,23 @@ Aplikácia vie za teba prehľadať slovenské a české pracovné portály a ná
 
 **Čo na to treba.** [Desktopovú aplikáciu](#17-desktopová-aplikácia) (alebo projekt spustený cez `npm run dev`) a v tom istom počítači jednu z troch AI, prihlásenú tvojím vlastným účtom:
 
-| AI | Program | Čím sa prihlásiš | Model |
-| --- | --- | --- | --- |
-| **Claude** | [Claude Code](https://code.claude.com/docs) | platené predplatné Claude | Claude Sonnet 5.5 |
-| **Gemini** | [Antigravity CLI](https://antigravity.google) (`agy`) | účet Google, stačí aj bezplatný | Gemini 4 Hydrogen |
-| **Codex** | [Codex CLI](https://developers.openai.com/codex) | účet ChatGPT, stačí aj bezplatný | GPT-6 Luna |
+| AI | Program | Čím sa prihlásiš | Príkaz na prihlásenie | Model |
+| --- | --- | --- | --- | --- |
+| **Claude** | [Claude Code](https://code.claude.com/docs) | platené predplatné Claude | `claude auth login` | Claude Sonnet 5.5 |
+| **Gemini** | [Antigravity CLI](https://antigravity.google) | účet Google, stačí aj bezplatný | `agy login` | Gemini 4 Hydrogen |
+| **Codex** | [Codex CLI](https://developers.openai.com/codex) | účet ChatGPT, stačí aj bezplatný | `codex login` | GPT-6 Luna |
 
 Bezplatné účty majú nižšie limity a Google aj OpenAI ich môžu kedykoľvek zmeniť. Keď sa limit minie, aplikácia to povie a môžeš zvoliť inú AI.
 
-**Výber AI a prihlásenie.** AI si vyberieš dole vo formulári **Vyhľadať prácu**. Ak v nej ešte nie je nikto prihlásený, hneď sa otvorí terminál s prihlásením a z neho prehliadač. Tam prihlásenie potvrdíš a okno v aplikácii si to všimne samo. Ak program v počítači chýba, okno ukáže príkaz na jeho inštaláciu. Aplikácia nikdy nevidí tvoje heslo ani prihlásenie. Na každom počítači to spravíš raz a aj voľbu AI si každý počítač pamätá sám. Na verejnej stránke sa tlačidlá nezobrazia, pretože webová stránka nevie čítať iné stránky ani spustiť program.
+**Výber AI a prihlásenie.** AI si vyberieš dole vo formulári **Vyhľadať prácu**; kým to neurobíš, je to Claude. Riadok pod výberom hovorí, či je na tomto počítači prihlásená. Ak nie je, formulár ukáže, čo treba:
+
+1. **Nainštaluj program**, ak chýba. Skopíruj príkaz z formulára a vlož ho do terminálu, na Windowse do PowerShellu.
+2. **Otvor terminál** tlačidlom **Otvoriť terminál**. Spustí sa v ňom príkaz na prihlásenie z tabuľky. Keď prepneš na AI, ktorá je nainštalovaná, ale nie je prihlásená, terminál sa otvorí sám.
+3. **Potvrď prihlásenie v prehliadači**, ktorý sa z terminálu otvorí, a to vlastným účtom. Formulár si to do pár sekúnd všimne sám.
+
+Ak AI nie je prihlásená vo chvíli, keď si v applyboarde vytvoríš účet alebo sa doň prihlásiš, hneď potom sa tie isté kroky ukážu v samostatnom okne, napríklad **Pripojiť Claude**. **Neskôr** ho zavrie a vrátiť sa k nemu môžeš cez riadok pod tlačidlom **Vyhľadať prácu**.
+
+Na každom počítači sa prihlásiš raz a každý počítač si pamätá vlastnú voľbu AI. Aplikácia nikdy nevidí tvoje heslo ani prihlásenie. Na verejnej stránke sa tlačidlá nezobrazia, pretože webová stránka nevie čítať iné stránky ani spustiť program.
 
 **Prvé hľadanie.** Klikni na **Vyhľadať prácu** nad nástenkou.
 
@@ -326,7 +338,7 @@ chmod +x applyboard-linux-x86_64.AppImage
 **Dobré vedieť**
 
 - Desktopová aplikácia má vlastnú nástenku, oddelenú od tej v prehliadači. Spojí ich účet alebo záloha.
-- Verzia 1.0.0 sa ešte aktualizovať nevie. Novšiu treba raz nainštalovať ručne cez ňu.
+- Ak máš staršiu verziu, v ktorej sa tlačidlo **Aktualizovať** nikdy neobjaví, napríklad 1.0.0, raz cez ňu ručne nainštaluj [poslednú](https://github.com/Fedik-True/applyboard/releases/latest).
 - Aktualizácie prichádzajú z projektu na GitHube. Kto doň môže nahrávať, rozhoduje o tom, čo sa ti nainštaluje.
 - Na Linuxe musí byť súbor AppImage v priečinku, do ktorého môžeš zapisovať, inak sa nahradiť nedá.
 - Odkazy na inzeráty sa otvárajú v tvojom bežnom prehliadači.
@@ -335,7 +347,7 @@ chmod +x applyboard-linux-x86_64.AppImage
 
 ## 18. Účet: rovnaké karty všade
 
-Účet nie je povinný. S ním sú tvoje karty aj to, čo hľadáš, rovnaké na každom počítači, kde sa prihlásiš. Každý má vlastný účet a vidí iba svoje karty.
+Účet nie je povinný. S ním sú tvoje karty aj to, čo hľadáš, rovnaké na každom počítači, kde sa prihlásiš, aj na verejnej stránke. Každý má vlastný účet a vidí iba svoje karty. Medzi účtami sa nezdieľa nič, ani keď dvaja ľudia používajú ten istý počítač.
 
 ![Vytvorenie účtu](screenshots/account-sk.png)
 
@@ -360,7 +372,7 @@ Po kliknutí na postavičku vidíš, či je všetko uložené, a môžeš použi
 
 **Zmazanie účtu** odstráni účet aj všetky jeho karty zo servera a nedá sa vrátiť. Ak si ich chceš nechať, najprv exportuj zálohu.
 
-**Ak aplikáciu spravuješ pre ostatných:** ako vytvoriť pozývacie kódy, je v [supabase/README.md](../supabase/README.md) (po anglicky).
+**Ak aplikáciu spravuješ pre ostatných:** ako vytvoriť pozývacie kódy, je v [accounts.md](accounts.md) (po anglicky).
 
 ## 19. Kde sú tvoje dáta
 
@@ -388,6 +400,7 @@ Bez účtu to znamená aj toto:
 | **Niečo sa pokazilo** | Klikni na **Načítať znova**. Nástenka sa ukladá po každej zmene. |
 | Hláška pod **Vyhľadať prácu** | Povie, čo chýba: program AI nie je nainštalovaný alebo prihlásený, účet dosiahol limit, alebo sa nenašlo miesto. Vyplnené údaje zostávajú uložené, takže to stačí skúsiť znova cez **Obnoviť ponuky**. |
 | **Vyhľadať prácu** vôbec nevidno | Si na verejnej stránke. Hľadanie funguje iba v desktopovej aplikácii alebo v projekte spustenom na tvojom počítači. |
+| AI **nie je prihlásená tvojím účtom** | Jej program je prihlásený kľúčom API alebo cez cloudový projekt, kde sa platí za použitie. Klikni pri hláške na **Pripojiť** a prihlás sa vlastným účtom. |
 | Účet dosiahol limit | Počkaj na jeho obnovenie alebo vo **Vyhľadať prácu** zvoľ inú AI. |
 | **Aktualizovať** nefunguje | Skontroluj pripojenie a skús to znova. Ak to nepomôže, stiahni novú verziu ručne a nainštaluj ju cez starú; karty zostanú. |
 | Terminál sa nepodarilo otvoriť | Otvor ho, vlož doň príkaz z okna a stlač Enter. |

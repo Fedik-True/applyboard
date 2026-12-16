@@ -51,7 +51,7 @@ jobs:
           KEY: ${{ secrets.VITE_SUPABASE_KEY }}
         run: |
           if [ -z "$URL" ] || [ -z "$KEY" ]; then
-            echo "::error::Set the repository secrets VITE_SUPABASE_URL and VITE_SUPABASE_KEY (see supabase/README.md)"
+            echo "::error::Set the repository secrets VITE_SUPABASE_URL and VITE_SUPABASE_KEY (see docs/accounts.md)"
             exit 1
           fi
       - run: npm run desktop:build
