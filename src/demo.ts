@@ -1,5 +1,7 @@
 import type { Application, ClosedReason, Day, HistoryEntry, NextStep, Stage } from "./types";
-import { addDays } from "./logic/dates";
+import { EXAMPLE_TEXTS } from "./i18n/examples";
+import { LANGS, type Lang } from "./i18n/languages";
+import { addDays, daysBetween } from "./logic/dates";
 
 /*
  * Example data for the first visit and the live demo. Every company is made up. Dates are relative
@@ -193,32 +195,82 @@ const SEEDS: Seed[] = [
   },
 ];
 
-export function demoApps(now: Day): Application[] {
+const PREFIX = "demo-";
+
+export const isExample = (app: Application) => app.id.startsWith(PREFIX);
+
+const translate = (text: string, lang: Lang) => (lang === "en" ? text : (EXAMPLE_TEXTS[text]?.[lang] ?? text));
+
+export function demoApps(now: Day, lang: Lang): Application[] {
   return SEEDS.map((seed, i) => {
     const history: HistoryEntry[] = seed.path.map(([stage, offset]) => ({ stage, date: addDays(now, offset) }));
     const created = seed.path[0][0] === "wishlist" ? history[0].date : addDays(history[0].date, -1);
     if (seed.path[0][0] !== "wishlist") history.unshift({ stage: "wishlist", date: created });
     const applied = history.find((h) => h.stage === "applied");
     const next: NextStep | null = seed.next
-      ? { what: seed.next.what, date: addDays(now, seed.next.in), ...(seed.next.time ? { time: seed.next.time } : {}) }
+      ? {
+          what: translate(seed.next.what, lang),
+          date: addDays(now, seed.next.in),
+          ...(seed.next.time ? { time: seed.next.time } : {}),
+        }
       : null;
     return {
-      id: `demo-${i + 1}`,
+      id: `${PREFIX}${i + 1}`,
       company: seed.company,
-      role: seed.role,
+      role: translate(seed.role, lang),
       stage: history.at(-1)!.stage,
-      location: seed.location,
-      salary: seed.salary ?? "",
-      source: seed.source,
+      location: translate(seed.location, lang),
+      salary: translate(seed.salary ?? "", lang),
+      source: translate(seed.source, lang),
       url: "",
-      contact: seed.contact ?? "",
-      notes: seed.notes ?? "",
+      contact: translate(seed.contact ?? "", lang),
+      notes: translate(seed.notes ?? "", lang),
       nextStep: next,
       closedReason: seed.closed ?? null,
       appliedOn: applied?.date ?? null,
       followedUpOn: null,
       history,
       createdOn: created,
+    };
+  });
+}
+
+const seedOf = (app: Application): Seed | undefined =>
+  isExample(app) ? SEEDS[Number(app.id.slice(PREFIX.length)) - 1] : undefined;
+
+/** Shows an example card in another language. Whatever the user has rewritten on it stays as they wrote it. */
+export function translateExample(app: Application, lang: Lang): Application {
+  const seed = seedOf(app);
+  if (!seed) return app;
+  const text = (current: string, original = "") =>
+    original && LANGS.some((l) => translate(original, l) === current) ? translate(original, lang) : current;
+  return {
+    ...app,
+    role: text(app.role, seed.role),
+    location: text(app.location, seed.location),
+    salary: text(app.salary, seed.salary),
+    source: text(app.source, seed.source),
+    contact: text(app.contact, seed.contact),
+    notes: text(app.notes, seed.notes),
+    nextStep: app.nextStep && { ...app.nextStep, what: text(app.nextStep.what, seed.next?.what) },
+  };
+}
+
+/** Moves the dates on example cards forward by as many days as have passed since they were made. */
+export function refreshExamples(apps: Application[], now: Day): Application[] {
+  const created = new Map(demoApps(now, "en").map((a) => [a.id, a.createdOn]));
+  return apps.map((app) => {
+    const fresh = created.get(app.id);
+    const days = fresh ? daysBetween(app.createdOn, fresh) : 0;
+    if (days === 0) return app;
+    const move = (day: Day) => addDays(day, days);
+    return {
+      ...app,
+      createdOn: move(app.createdOn),
+      appliedOn: app.appliedOn && move(app.appliedOn),
+      followedUpOn: app.followedUpOn && move(app.followedUpOn),
+      nextStep: app.nextStep && { ...app.nextStep, date: move(app.nextStep.date) },
+      history: app.history.map((h) => ({ ...h, date: move(h.date) })),
     };
   });
 }

@@ -1,0 +1,14 @@
+{
+  // The local test copy of the server: `npx supabase start`. Only what the app uses; the rest is off.
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "applyboard",
+  "db": { "major_version": 17, "seed": { "enabled": false } },
+  "realtime": { "enabled": false },
+  "studio": { "enabled": false },
+  "local_smtp": { "enabled": false },
+  "storage": { "enabled": false },
+  "analytics": { "enabled": false },
+  // accounts are made by the "account" function, which asks for an invitation
+  "auth": { "enable_signup": false },
+  "functions": { "account": { "verify_jwt": false } },
+}

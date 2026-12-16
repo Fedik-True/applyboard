@@ -1,9 +1,9 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
+  # a push to main runs it as the first part of desktop.yml, which releases the app only if it passes
+  workflow_call:
 
 jobs:
   test:

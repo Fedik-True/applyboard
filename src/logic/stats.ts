@@ -42,6 +42,7 @@ export interface WeekCount {
 }
 
 export interface SourceRow {
+  /** Empty for applications where nobody filled it in. */
   source: string;
   applied: number;
   interview: number;
@@ -60,7 +61,8 @@ export interface Stats {
 }
 
 export function computeStats(apps: Application[], now: Day, weeks = 10): Stats {
-  const sent = apps.filter((a) => a.appliedOn);
+  // a card moved back to the wishlist keeps its old date, but it isn't a sent application any more
+  const sent = apps.filter((a) => a.appliedOn && a.stage !== "wishlist");
   const funnel: Funnel = {
     applied: sent.length,
     heardBack: sent.filter(heardBack).length,
@@ -85,9 +87,8 @@ export function computeStats(apps: Application[], now: Day, weeks = 10): Stats {
 
   // "LinkedIn", "linkedin " and "LinkedIn" are one source; the first spelling seen is the one shown
   const sources = new Map<string, SourceRow>();
-  const UNKNOWN = "Not filled in";
   for (const a of sent) {
-    const name = a.source.trim() || UNKNOWN;
+    const name = a.source.trim();
     const key = name.toLowerCase();
     const row = sources.get(key) ?? { source: name, applied: 0, interview: 0 };
     row.applied++;
@@ -110,7 +111,7 @@ export function computeStats(apps: Application[], now: Day, weeks = 10): Stats {
     perWeek,
     bySource: [...sources.values()].sort(
       (a, b) =>
-        Number(a.source === UNKNOWN) - Number(b.source === UNKNOWN) ||
+        Number(a.source === "") - Number(b.source === "") ||
         b.applied - a.applied ||
         b.interview - a.interview ||
         a.source.localeCompare(b.source),

@@ -1,5 +1,4 @@
 import {
-  closestCorners,
   DndContext,
   DragOverlay,
   KeyboardSensor,
@@ -8,6 +7,7 @@ import {
   useSensor,
   useSensors,
   type Announcements,
+  type CollisionDetection,
   type DragEndEvent,
   type DragOverEvent,
   type DragStartEvent,
@@ -17,7 +17,8 @@ import {
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { useMemo, useState } from "react";
 import { columnsOf, place } from "../logic/board";
-import { STAGE_INFO, STAGES, type Application, type Stage } from "../types";
+import { useI18n } from "../i18n";
+import { STAGES, type Application, type Stage } from "../types";
 import { CardBody } from "./Card";
 import { Column } from "./Column";
 
@@ -48,6 +49,44 @@ const keyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
   return { x: target.left + (target.width - collisionRect.width) / 2, y: target.top };
 };
 
+const centerY = (r: { top: number; height: number }) => r.top + r.height / 2;
+
+/**
+ * The column is picked by the horizontal position alone, then the nearest card inside it. Comparing
+ * with every card on the board doesn't work: showing the card in a new column moves the cards there,
+ * which can make the old column the nearest one again, and the two take turns until React gives up.
+ */
+const collisionDetection: CollisionDetection = ({
+  active,
+  collisionRect,
+  droppableContainers,
+  droppableRects,
+  pointerCoordinates,
+}) => {
+  const x = pointerCoordinates?.x ?? collisionRect.left + collisionRect.width / 2;
+  const y = pointerCoordinates?.y ?? collisionRect.top;
+  let column: { id: UniqueIdentifier; distance: number } | null = null;
+  for (const { id } of droppableContainers) {
+    const rect = droppableRects.get(id);
+    if (!rect || !stageOfColumn(id)) continue;
+    const distance = Math.max(rect.left - x, x - rect.right, 0);
+    if (!column || distance < column.distance) column = { id, distance };
+  }
+  if (!column) return [];
+
+  let nearest: { id: UniqueIdentifier; distance: number } | null = null;
+  let bottom = -Infinity;
+  for (const { id, data } of droppableContainers) {
+    const rect = droppableRects.get(id);
+    if (!rect || data.current?.sortable?.containerId !== column.id) continue;
+    if (id !== active.id) bottom = Math.max(bottom, rect.top + rect.height);
+    const distance = Math.abs(centerY(rect) - centerY(collisionRect));
+    if (!nearest || distance < nearest.distance) nearest = { id, distance };
+  }
+  // the empty space under the last card means "at the end"
+  return [{ id: nearest && y <= bottom ? nearest.id : column.id }];
+};
+
 interface Props {
   apps: Application[];
   /** The cards that match the search; drag and drop is only offered when nothing is filtered out. */
@@ -66,6 +105,7 @@ interface Preview {
 }
 
 export function BoardView({ apps, visible, now, onOpen, onAdd, onMove }: Props) {
+  const { t } = useI18n();
   const [activeId, setActiveId] = useState<string | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const filtered = visible.length !== apps.length;
@@ -123,7 +163,9 @@ export function BoardView({ apps, visible, now, onOpen, onAdd, onMove }: Props) 
     if (!stage) return;
     let order = shown[stage].map((a) => a.id);
     if (!order.includes(id)) order.push(id);
-    if (!stageOfColumn(over.id) && over.id !== active.id) {
+    if (stageOfColumn(over.id)) {
+      order = [...order.filter((other) => other !== id), id];
+    } else if (over.id !== active.id) {
       order = arrayMove(order, order.indexOf(id), order.indexOf(String(over.id)));
     }
     const beforeId = order[order.indexOf(id) + 1] ?? null;
@@ -135,7 +177,7 @@ export function BoardView({ apps, visible, now, onOpen, onAdd, onMove }: Props) 
 
   const name = (id: UniqueIdentifier) => {
     const app = byId(id);
-    return app ? `${app.company}, ${app.role}` : "card";
+    return app ? `${app.company}, ${app.role}` : t.drag.card;
   };
   const where = (id: UniqueIdentifier | undefined) => {
     if (id === undefined) return "";
@@ -143,19 +185,20 @@ export function BoardView({ apps, visible, now, onOpen, onAdd, onMove }: Props) 
     if (!stage) return "";
     const list = shown[stage];
     const index = list.findIndex((a) => a.id === id);
-    return index === -1 ? `${STAGE_INFO[stage].label}` : `${STAGE_INFO[stage].label}, position ${index + 1} of ${list.length}`;
+    const label = t.stage[stage].label;
+    return index === -1 ? label : t.drag.position(label, index + 1, list.length);
   };
   const announcements: Announcements = {
-    onDragStart: ({ active }) => `Picked up ${name(active.id)}. ${where(active.id)}.`,
-    onDragOver: ({ active, over }) => (over ? `${name(active.id)} is over ${where(over.id) || "a column"}.` : ""),
-    onDragEnd: ({ active, over }) => (over ? `Dropped ${name(active.id)} in ${where(over.id)}.` : `Dropped ${name(active.id)}.`),
-    onDragCancel: ({ active }) => `Cancelled. ${name(active.id)} is back where it was.`,
+    onDragStart: ({ active }) => t.drag.pickedUp(name(active.id), where(active.id)),
+    onDragOver: ({ active, over }) => (over ? t.drag.over(name(active.id), where(over.id) || t.drag.column) : ""),
+    onDragEnd: ({ active, over }) => t.drag.dropped(name(active.id), over ? where(over.id) : ""),
+    onDragCancel: ({ active }) => t.drag.cancelled(name(active.id)),
   };
 
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCorners}
+      collisionDetection={collisionDetection}
       onDragStart={onDragStart}
       onDragOver={onDragOver}
       onDragEnd={onDragEnd}
@@ -166,8 +209,7 @@ export function BoardView({ apps, visible, now, onOpen, onAdd, onMove }: Props) 
       accessibility={{
         announcements,
         screenReaderInstructions: {
-          draggable:
-            "Press Enter to open this application. To move it, press Space, use the arrow keys, and press Space again to drop it. Escape cancels.",
+          draggable: t.drag.instructions,
         },
       }}
     >

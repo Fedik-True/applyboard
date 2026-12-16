@@ -1,0 +1,36 @@
+# The installers: npm run desktop:package (Linux and Windows) or electron-builder --linux / --win.
+appId: io.github.fedik-true.applyboard
+productName: applyboard
+copyright: MIT
+directories:
+  output: release
+  buildResources: build
+# everything the app needs is already bundled into these two folders
+files:
+  - dist/**
+  - dist-electron/**
+  - "!node_modules"
+electronLanguages: [en-US, sk, cs, de]
+linux:
+  target: [{ target: AppImage, arch: [x64] }]
+  category: Office
+  syncDesktopName: true
+  icon: build/icon.png
+  # always the same name: an update replaces the file, and shortcuts to it keep working
+  artifactName: applyboard-linux-${arch}.${ext}
+win:
+  # one installer for both kinds of processor; it puts in the right one by itself
+  target: [{ target: nsis, arch: [x64, arm64] }]
+  icon: build/icon.png
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  artifactName: applyboard-windows-setup.${ext}
+# Where the app looks for new versions. .github/workflows/desktop.yml puts them there, never this tool itself.
+publish:
+  provider: github
+  owner: Fedik-True
+  repo: applyboard

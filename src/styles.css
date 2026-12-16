@@ -25,20 +25,19 @@
   -webkit-font-smoothing: antialiased;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #12110d;
-    --card: #1c1a15;
-    --ink: #ece6d6;
-    --ink-2: #aaa392;
-    --ink-3: #7b7566;
-    --hair: rgb(236 230 214 / 0.13);
-    --hair-strong: rgb(236 230 214 / 0.3);
-    --red: #ff6a4a;
-    --lift: 3px 3px 0 rgb(0 0 0 / 0.45);
-    --lift-high: 8px 10px 0 rgb(0 0 0 / 0.5);
-    color-scheme: dark;
-  }
+/* set by public/theme.js and the switch in the header */
+:root[data-theme="dark"] {
+  --paper: #12110d;
+  --card: #1c1a15;
+  --ink: #ece6d6;
+  --ink-2: #aaa392;
+  --ink-3: #7b7566;
+  --hair: rgb(236 230 214 / 0.13);
+  --hair-strong: rgb(236 230 214 / 0.3);
+  --red: #ff6a4a;
+  --lift: 3px 3px 0 rgb(0 0 0 / 0.45);
+  --lift-high: 8px 10px 0 rgb(0 0 0 / 0.5);
+  color-scheme: dark;
 }
 
 *,
@@ -90,6 +89,7 @@ textarea {
 .column-head h2,
 .fields label,
 .next-step legend,
+.ai-choice legend,
 .history h3,
 .tile-label,
 .panel h2,
@@ -281,15 +281,60 @@ button.small {
 
 .actions {
   margin-left: auto;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.lang-menu {
+  position: relative;
+}
+
+.flag {
+  display: block;
+  width: 24px;
+  height: 16px;
+  /* keeps the white parts of a flag from melting into the paper */
+  outline: 1px solid var(--hair-strong);
+}
+
+/* more specific than the line icons, which are drawn in one colour */
+.lang-menu button.icon .flag {
+  width: 24px;
+  height: 16px;
+  stroke: none;
+}
+
+.lang-menu .menu-panel {
+  width: auto;
+}
+
+.lang-menu .menu-panel [role="menu"] button {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 12px;
+}
+
+.lang-menu .code {
+  font-stretch: 75%;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+}
+
+.lang-menu [aria-checked="true"] .code {
+  text-decoration: underline;
+  text-decoration-color: var(--red);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }
 
 .search {
   position: relative;
   display: flex;
   align-items: center;
+  flex: 0 1 220px;
+  min-width: 0;
 }
 
 .search svg {
@@ -304,7 +349,7 @@ button.small {
 }
 
 .search input {
-  width: 220px;
+  width: 100%;
   padding: 5px 4px 5px 24px;
   border: 0;
   border-bottom: 1px solid var(--hair-strong);
@@ -370,6 +415,250 @@ main {
   font-variant-numeric: tabular-nums;
 }
 
+/* ------------------------------------------------------------------ job search: one line above the board */
+
+.jobsearch {
+  margin-bottom: 26px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.jobsearch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.jobsearch-bar > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink);
+}
+
+.jobsearch-bar svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.jobsearch-summary,
+.jobsearch-progress {
+  flex: 1 1 260px;
+  min-width: 0;
+  margin-left: 8px;
+  overflow-wrap: anywhere;
+}
+
+.jobsearch-summary strong {
+  color: var(--ink);
+}
+
+.jobsearch-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+}
+
+.jobsearch-progress p::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  background: var(--red);
+  animation: working 1.2s steps(2, jump-none) infinite;
+}
+
+@keyframes working {
+  to {
+    opacity: 0.2;
+  }
+}
+
+.jobsearch-error {
+  margin-top: 8px;
+  padding-left: 8px;
+  border-left: 3px solid var(--red);
+  color: var(--ink);
+}
+
+.jobsearch-last {
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+.jobsearch-last summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.jobsearch-last p {
+  max-width: 100ch;
+  margin-top: 6px;
+}
+
+.jobsearch-error button.link {
+  margin-left: 8px;
+}
+
+/* ------------------------------------------------------------------ account, assistants, updates */
+
+.account-button {
+  position: relative;
+}
+
+.account-button .dot {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--paper);
+  background: var(--ink);
+}
+
+.account-button .dot.trouble {
+  background: var(--red);
+}
+
+.fields .account-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.fields .steps {
+  display: grid;
+  gap: 18px;
+  margin: 0;
+  padding-left: 22px;
+}
+
+.fields .steps > li > * + * {
+  margin-top: 8px;
+}
+
+.command {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.command code {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--hair-strong);
+  overflow-wrap: anywhere;
+  user-select: all;
+  font-size: 13px;
+}
+
+.fields .ai-choice {
+  min-width: 0;
+  margin: 0;
+  padding: 14px 0 0;
+  border: 0;
+  border-top: 1px solid var(--hair-strong);
+}
+
+.ai-choice legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 0;
+  color: var(--ink-2);
+}
+
+.ai-choice .options {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.fields .ai-choice label {
+  position: relative;
+  display: block;
+  padding: 9px 12px 10px;
+  border: 1px solid var(--hair-strong);
+  border-top-width: 3px;
+  cursor: pointer;
+  font-stretch: 100%;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.ai-choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.ai-choice label:has(:checked) {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.ai-choice label:has(:focus-visible) {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+.ai-choice .name {
+  display: block;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.ai-choice .model {
+  display: block;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.ai-choice > .hint {
+  margin-top: 8px;
+}
+
+.ai-choice .steps {
+  margin-top: 14px;
+}
+
+.actions .update {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-color: var(--red);
+  color: var(--red);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* the one time the header may need a second line in a narrow window */
+.actions:has(.update) {
+  flex-wrap: wrap;
+}
+
+.update svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
 /* ------------------------------------------------------------------ up next: a timetable */
 
 .upnext {
@@ -409,7 +698,7 @@ main {
   flex: 1;
   min-width: 0;
   display: grid;
-  grid-template-columns: 12px 150px minmax(0, 1fr);
+  grid-template-columns: 12px minmax(150px, max-content) minmax(0, 1fr);
   align-items: baseline;
   gap: 10px;
   border: 0;
@@ -823,6 +1112,7 @@ main {
 }
 
 .editor footer {
+  flex-wrap: wrap;
   border-top: 1px solid var(--hair);
 }
 
@@ -832,6 +1122,7 @@ main {
 
 .editor .confirm {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   font-size: 14px;
@@ -873,6 +1164,19 @@ main {
 
 .fields select {
   background: var(--card);
+}
+
+.fields .check {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.fields .check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ink);
 }
 
 .fields input:focus,
@@ -917,6 +1221,117 @@ main {
   font-stretch: 100%;
 }
 
+.fields .notice {
+  padding-left: 8px;
+  border-left: 3px solid var(--ink);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.fields button.link {
+  align-self: flex-start;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.fields button.link:hover:not(:disabled) {
+  color: var(--red);
+}
+
+.fields .to-calendar {
+  margin-top: 10px;
+}
+
+/* DD.MM.YYYY: an ordinary input with a small calendar behind the button */
+.date-field {
+  position: relative;
+}
+
+.date-field input {
+  padding-right: 30px;
+}
+
+.date-field > button.icon {
+  position: absolute;
+  right: 0;
+  bottom: 3px;
+  width: 28px;
+  height: 28px;
+}
+
+.calendar-pop {
+  position: fixed;
+  z-index: 5;
+}
+
+.calendar {
+  width: 252px;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--ink);
+  border-top: 3px solid var(--ink);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--lift-high);
+}
+
+.calendar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
+  font-stretch: 87%;
+}
+
+.calendar-head button.icon {
+  width: 28px;
+  height: 28px;
+}
+
+.calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin: 4px 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-days .weekday {
+  padding: 4px 0;
+  text-align: center;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-stretch: 75%;
+  font-weight: 650;
+}
+
+.calendar-days button {
+  padding: 5px 0;
+  border-color: transparent;
+  font-size: 14px;
+}
+
+.calendar-days button:hover:not([aria-disabled]) {
+  border-color: var(--ink);
+}
+
+.calendar-days button[data-outside] {
+  color: var(--ink-3);
+}
+
+.calendar-days button[aria-current] {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.calendar-days button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.calendar-days button[aria-disabled] {
+  cursor: default;
+  opacity: 0.4;
+}
+
 .row {
   display: grid;
   gap: 16px 24px;
@@ -927,8 +1342,8 @@ main {
 }
 
 .row.step {
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 0.7fr) auto;
-  align-items: end;
+  grid-template-columns: minmax(0, 1.6fr) minmax(128px, 1fr) minmax(0, 0.7fr) auto;
+  align-items: start;
 }
 
 .next-step {
@@ -1321,8 +1736,20 @@ tbody th {
   }
 
   .actions {
+    position: relative;
     flex: 1 1 100%;
     order: 3;
+  }
+
+  /* the menu hangs from the whole row, so it can't run off the left edge */
+  .menu {
+    position: static;
+  }
+
+  /* the flag is the first thing in the row, so its list opens to the right */
+  .lang-menu .menu-panel {
+    right: auto;
+    left: 0;
   }
 
   .tabs button {
@@ -1334,16 +1761,17 @@ tbody th {
     flex: 1;
   }
 
-  .search input {
-    width: 100%;
-  }
-
   main {
     padding: 18px 16px 8px;
   }
 
   .banner {
     margin: 0 16px;
+  }
+
+  .jobsearch-summary,
+  .jobsearch-progress {
+    margin-left: 0;
   }
 
   .upnext ul {
@@ -1380,19 +1808,20 @@ tbody th {
   }
 
   .row.step {
-    grid-template-columns: 1fr 1fr auto;
+    grid-template-columns: minmax(132px, 1.4fr) minmax(0, 1fr) auto;
   }
 
   .row.step > :first-child {
     grid-column: 1 / -1;
   }
 
+  /* minmax(0, …): the chart has a fixed width, and a plain 1fr would grow to fit it */
   .stats {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .tiles {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: 16px;
   }
 
@@ -1408,6 +1837,30 @@ tbody th {
   .toasts {
     left: 16px;
     right: 16px;
+  }
+}
+
+/* the smallest phones */
+@media (max-width: 375px) {
+  .row.step {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .row.step > :nth-child(3) {
+    grid-row: 3;
+  }
+
+  /* the percentage says the same as its bar */
+  .rate-track {
+    display: none;
+  }
+
+  .rate {
+    display: block;
+  }
+
+  .rate-col {
+    width: auto;
   }
 }
 

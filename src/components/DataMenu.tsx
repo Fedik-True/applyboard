@@ -1,4 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { useI18n } from "../i18n";
+import { isExample } from "../demo";
+import { formatDay } from "../logic/dates";
+import { download } from "../logic/download";
+import { plannedSteps, toIcs } from "../logic/ics";
 import { parseImport, toCsv, toJson } from "../logic/io";
 import type { Application } from "../types";
 
@@ -6,7 +11,10 @@ interface Props {
   apps: Application[];
   now: string;
   onImport: (apps: Application[]) => void;
-  onExampleData: () => void;
+  /** Missing on the board of an account: examples have no business on the user's other devices. */
+  onExampleData?: () => void;
+  /** Added to the question before deleting everything. */
+  deleteNote?: string;
   onClear: () => void;
   onNotice: (text: string) => void;
 }
@@ -17,20 +25,10 @@ interface Confirm {
   run: () => void;
 }
 
-function download(name: string, type: string, body: string) {
-  const url = URL.createObjectURL(new Blob([body], { type }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+const ENABLED_ITEM = "[role=menuitem]:not(:disabled)";
 
-const plural = (n: number) => `${n} ${n === 1 ? "application" : "applications"}`;
-
-export function DataMenu({ apps, now, onImport, onExampleData, onClear, onNotice }: Props) {
+export function DataMenu({ apps, now, onImport, onExampleData, deleteNote, onClear, onNotice }: Props) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +50,7 @@ export function DataMenu({ apps, now, onImport, onExampleData, onClear, onNotice
     };
     document.addEventListener("pointerdown", onPointer);
     // focus the first item, like a native menu
-    root.current?.querySelector<HTMLElement>("[role=menuitem], .confirm-box button")?.focus();
+    root.current?.querySelector<HTMLElement>(`${ENABLED_ITEM}, .confirm-box button`)?.focus();
     return () => document.removeEventListener("pointerdown", onPointer);
   }, [open, confirm, error]);
 
@@ -63,38 +61,53 @@ export function DataMenu({ apps, now, onImport, onExampleData, onClear, onNotice
       return;
     }
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    const items = [...(root.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];
+    const items = [...(root.current?.querySelectorAll<HTMLElement>(ENABLED_ITEM) ?? [])];
+    if (!items.length) return;
     const index = items.indexOf(document.activeElement as HTMLElement);
-    const next = e.key === "ArrowDown" ? (index + 1) % items.length : (index - 1 + items.length) % items.length;
+    const next = e.key === "ArrowDown" ? (index + 1) % items.length : (Math.max(index, 0) - 1 + items.length) % items.length;
     items[next]?.focus();
     e.preventDefault();
   }
 
   // anything the user typed in is worth a question before it's replaced; the examples aren't
-  const replaceWarning = (what: string) =>
-    apps.length && !apps.every((a) => a.id.startsWith("demo-"))
-      ? `${what} replaces the ${plural(apps.length)} on your board.`
-      : null;
+  const worthAsking = apps.some((a) => !isExample(a));
+  const planned = plannedSteps(apps, now);
+  // the file name carries the date the same way the app shows it
+  const fileName = (extension: string) => `applyboard-${formatDay(now)}.${extension}`;
 
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const chosen = e.target.files?.[0];
     e.target.value = "";
     if (!chosen) return;
-    if (chosen.size > 5_000_000) {
-      setError("That file is too big to be an applyboard backup.");
+    // the largest board a browser can hold makes a backup of about 15 MB
+    if (chosen.size > 20_000_000) {
+      setError(t.importError.tooBig);
       setOpen(true);
       return;
     }
-    const result = parseImport(await chosen.text(), now);
+    let content: string;
+    try {
+      content = await chosen.text();
+    } catch {
+      // moved, deleted or not readable between choosing it and now
+      setError(t.importError.unreadable);
+      setOpen(true);
+      return;
+    }
+    const result = parseImport(content, now, t);
     if (!result.ok) {
       setError(result.error);
       setOpen(true);
       return;
     }
-    const warning = replaceWarning(`Importing ${plural(result.apps.length)}`);
-    if (warning) {
+    if (worthAsking) {
       setOpen(true);
-      setConfirm({ text: warning, button: "Import", run: () => onImport(result.apps) });
+      setError(null);
+      setConfirm({
+        text: t.menu.importWarning(result.apps.length, apps.length),
+        button: t.menu.importButton,
+        run: () => onImport(result.apps),
+      });
     } else {
       onImport(result.apps);
       close();
@@ -109,7 +122,7 @@ export function DataMenu({ apps, now, onImport, onExampleData, onClear, onNotice
         className="icon"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="Backup and data"
+        aria-label={t.menu.title}
         onClick={() => (open ? close() : setOpen(true))}
       >
         <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -127,12 +140,12 @@ export function DataMenu({ apps, now, onImport, onExampleData, onClear, onNotice
               <p>{error}</p>
               <div>
                 <button type="button" onClick={() => close()}>
-                  OK
+                  {t.menu.ok}
                 </button>
               </div>
             </div>
           ) : confirm ? (
-            <div className="confirm-box" role="alertdialog" aria-label="Confirm">
+            <div className="confirm-box" role="alertdialog" aria-label={t.menu.confirm}>
               <p>{confirm.text}</p>
               <div>
                 <button
@@ -146,23 +159,23 @@ export function DataMenu({ apps, now, onImport, onExampleData, onClear, onNotice
                   {confirm.button}
                 </button>
                 <button type="button" onClick={() => setConfirm(null)}>
-                  Cancel
+                  {t.menu.cancel}
                 </button>
               </div>
             </div>
           ) : (
-            <div role="menu" aria-label="Backup and data">
+            <div role="menu" aria-label={t.menu.title}>
               <button
                 type="button"
                 role="menuitem"
                 disabled={!apps.length}
                 onClick={() => {
-                  download(`applyboard-${now}.json`, "application/json", toJson(apps));
-                  onNotice("Backup saved. Keep it somewhere safe.");
+                  download(fileName("json"), "application/json", toJson(apps));
+                  onNotice(t.menu.saved);
                   close();
                 }}
               >
-                Export a backup <span className="hint">JSON</span>
+                {t.menu.exportJson} <span className="hint">JSON</span>
               </button>
               <button
                 type="button"
@@ -170,30 +183,47 @@ export function DataMenu({ apps, now, onImport, onExampleData, onClear, onNotice
                 disabled={!apps.length}
                 onClick={() => {
                   // the byte order mark makes Excel read the file as UTF-8, so Košice stays Košice
-                  download(`applyboard-${now}.csv`, "text/csv", "﻿" + toCsv(apps));
+                  download(fileName("csv"), "text/csv", "\ufeff" + toCsv(apps, t));
                   close();
                 }}
               >
-                Export for a spreadsheet <span className="hint">CSV</span>
+                {t.menu.exportCsv} <span className="hint">CSV</span>
               </button>
-              <button type="button" role="menuitem" onClick={() => file.current?.click()}>
-                Import a backup…
-              </button>
-              <hr />
               <button
                 type="button"
                 role="menuitem"
+                disabled={!planned.length}
                 onClick={() => {
-                  const warning = replaceWarning("Loading the examples");
-                  if (warning) setConfirm({ text: warning, button: "Load examples", run: onExampleData });
-                  else {
-                    onExampleData();
-                    close();
-                  }
+                  download(fileName("ics"), "text/calendar", toIcs(planned));
+                  close();
                 }}
               >
-                Show the example data
+                {t.menu.exportIcs} <span className="hint">ICS</span>
               </button>
+              <button type="button" role="menuitem" onClick={() => file.current?.click()}>
+                {t.menu.import}
+              </button>
+              <hr />
+              {onExampleData && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    if (worthAsking) {
+                      setConfirm({
+                        text: t.menu.examplesWarning(apps.length),
+                        button: t.menu.examplesButton,
+                        run: onExampleData,
+                      });
+                    } else {
+                      onExampleData();
+                      close();
+                    }
+                  }}
+                >
+                  {t.menu.examples}
+                </button>
+              )}
               <button
                 type="button"
                 role="menuitem"
@@ -201,13 +231,13 @@ export function DataMenu({ apps, now, onImport, onExampleData, onClear, onNotice
                 disabled={!apps.length}
                 onClick={() =>
                   setConfirm({
-                    text: `Delete all ${plural(apps.length)}? There's no undo for this. Export a backup first if you might want them back.`,
-                    button: "Delete all",
+                    text: [t.menu.deleteWarning(apps.length), deleteNote].filter(Boolean).join(" "),
+                    button: t.menu.deleteButton,
                     run: onClear,
                   })
                 }
               >
-                Delete everything…
+                {t.menu.deleteAll}
               </button>
             </div>
           )}
